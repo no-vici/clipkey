@@ -38,7 +38,12 @@ bind = SUPER, V, exec, foot --app-id clipkey -e clipkey ui --paste
 ### Sway (`config`)
 ```ini
 for_window [app_id="clipkey"] floating enable, resize set 800 500, move position center
+unbindsym $mod+v
 bindsym $mod+v exec foot --app-id clipkey -e clipkey ui --paste
 ```
+
+## macOS (ClipkeyBar + Terminal)
+- **Menu bar app (`ClipkeyBar.app`):** Lightweight native Swift/AppKit menu bar client (`macos/ClipkeyBar/`) that talks to `clipkey daemon` over `/tmp/clipkey.sock`.
+- **Terminal popup:** Use WezTerm (`wezterm start --always-new-process -- clipkey ui`), Alacritty, or iTerm2 Hotkey Window.
 
 See [MANUAL.md](MANUAL.md) or [docs/manual.tex](docs/manual.tex) (compile with `context docs/manual.tex`) for full documentation.
