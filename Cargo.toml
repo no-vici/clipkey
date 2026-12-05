@@ -1,0 +1,22 @@
+[package]
+name = "clipkey"
+version = "0.1.0"
+edition = "2021"
+description = "Minimal, keyboard-first clipboard manager with Vim keybindings"
+
+[dependencies]
+anyhow = "1.0"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rusqlite = { version = "0.32", features = ["bundled"] }
+blake3 = "1.5"
+ratatui = "0.29"
+crossterm = "0.28"
+nucleo-matcher = "0.3"
+clap = { version = "4.5", features = ["derive"] }
+dirs = "5.0"
+regex = "1.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wl-clipboard-rs = "0.9"

@@ -1,0 +1,174 @@
+\setuppapersize[A4]
+\setuplayout[
+  location=middle,
+  width=middle,
+  height=middle,
+  topspace=0.95cm,
+  bottomspace=1.5cm,
+  header=0.6cm,
+  headerdistance=1.0cm
+]
+
+\setupbodyfont[pagella, 11pt]
+\setuphead[section][style=\bfa]
+\setuphead[title][align=middle]
+\setupitemize[each][indentnext=no]
+
+\setupinteraction[
+  state=start,
+  title={Clipkey Manual},
+  subtitle={A minimal, keyboard-first clipboard manager for Linux and macOS (Version 0.1.0)},
+  author={Clipkey Contributors},
+  subject={User manual and keyboard shortcut reference for the Clipkey clipboard manager},
+  keyword={Clipkey, Rust, Wayland, clipboard manager, keyboard shortcuts, manual},
+]
+
+\placebookmarks[section,subsection]
+\setupinteractionscreen[option=bookmark]
+
+% Keycaps follow Foliokey/Sioyek's TikZ macro. Needs ConTeXt's TikZ module (PGF).
+\usemodule[tikz]
+\usetikzlibrary[backgrounds,calc]
+
+\def\keystroke#1{%
+  \starttikzpicture[baseline=(key.base), very thin, line cap=round, black, rounded corners=0pt]%
+    \node [draw, fill=white, fill opacity=1, rectangle, rounded corners=2pt, inner sep=1pt, minimum width=1.2em, font=\ss\tfx] (key) {#1\strut};
+    \startscope[on background layer]
+      \draw [rounded corners=1pt, fill=white] ($ (key.north west) + (-2pt, 2pt) $) rectangle ($ (key.south east) + (2pt, -2pt) $);
+      \fill [gray!60] ($ (key.south west) + (2pt, 0.1pt) $) -- ($ (key.south west) + (-1pt, -2pt) $)
+                  -- ($ (key.south east) + (1pt, -2pt) $)  -- ($ (key.south east) + (-2pt, 0.1pt) $) -- cycle;
+      \fill [gray!60] ($ (key.south east) + (-0.1pt, 2pt) $) -- ($ (key.south east) + (2pt, -1pt) $)
+                  -- ($ (key.north east) + (2pt, 1pt) $)    -- ($ (key.north east) + (-0.1pt, -2pt) $) -- cycle;
+    \stopscope
+    \draw ($ (key.north west) + (0.1pt, -2pt) $) -- ($ (key.north west) + (-2pt, 1pt) $);
+    \draw ($ (key.north west) + (2pt, -0.1pt) $) -- ($ (key.north west) + (-1pt, 2pt) $);
+    \draw ($ (key.north east) + (-0.1pt, -2pt) $) -- ($ (key.north east) + (2pt, 1pt) $);
+    \draw ($ (key.north east) + (-2pt, -0.1pt) $) -- ($ (key.north east) + (1pt, 2pt) $);
+    \draw ($ (key.south west) + (0.1pt, 2pt) $) -- ($ (key.south west) + (-2pt, -1pt) $);
+    \draw ($ (key.south west) + (2pt, 0.1pt) $) -- ($ (key.south west) + (-1pt, -2pt) $);
+    \draw ($ (key.south east) + (-0.1pt, 2pt) $) -- ($ (key.south east) + (2pt, -1pt) $);
+    \draw ($ (key.south east) + (-2pt, 0.1pt) $) -- ($ (key.south east) + (-1pt, -2pt) $);
+  \stoptikzpicture%
+}
+
+% Define page number with keystroke style.
+\def\pagenum#1{%
+  \keystroke{#1}%
+}
+\setuppagenumbering[state=start, location={header,middle}, command=\pagenum]
+
+\startluacode
+  interfaces.definecommand("keycombo", {
+    arguments = { { "content", "string" } },
+    macro = function(spec)
+      local first = true
+      for part in string.gmatch(spec, "[^+]+") do
+        if part ~= "" then
+          if not first then context("+") end
+          context("\\keystroke{") context(part) context("}")
+          first = false
+        end
+      end
+    end,
+  })
+\stopluacode
+
+\starttext
+
+\startalignment[middle]
+  \title{Clipkey Manual}
+
+  \blank[small]
+  \midaligned{\externalfigure[../assets/clipkey.svg][width=1.5cm]}
+  \blank[small]
+
+  \it{A minimal, keyboard-first clipboard manager for Linux and macOS.\\
+  Version 0.1.0}
+\stopalignment
+
+\blank[big]
+
+Clipkey is a minimal Rust clipboard manager with a lightweight client--daemon
+architecture. It focuses on instant TUI startup, low memory usage, and pure
+Vim-style keyboard navigation: multi-tab views (\keystroke{1}--\keystroke{4}),
+live fuzzy filtering, pinning, \type{$EDITOR} editing, and auto-paste.
+
+Keycaps follow the Foliokey/Sioyek convention: \keystroke{j} means one key
+press, while \keycombo{Ctrl+c} means holding \keystroke{Ctrl} and pressing
+\keystroke{c}.
+
+\section{Quick Start}
+
+Start the background clipboard watcher daemon:
+\starttyping
+clipkey daemon [--max-items 500] [--ignore-regex PATTERN]...
+\stoptyping
+
+Open the TUI selector:
+\starttyping
+clipkey ui [--limit 500] [--paste]
+\stoptyping
+
+Example floating terminal binding (Sway / Hyprland + \type{foot}):
+\starttyping
+foot --app-id clipkey -e clipkey ui --paste
+\stoptyping
+
+\section{Keybindings (Vim-First)}
+
+\subsection{Navigation \& Tabs}
+\startitemize
+  \item \keystroke{j} / \keystroke{Down} — Move selection down.
+  \item \keystroke{k} / \keystroke{Up} — Move selection up.
+  \item \keystroke{g} / \keystroke{G} — Jump to top / bottom.
+  \item \keystroke{Tab} — Cycle tabs (All $\rightarrow$ Pinned $\rightarrow$ Images $\rightarrow$ Text).
+  \item \keystroke{1}--\keystroke{4} — Switch directly to All, Pinned, Images, or Text.
+\stopitemize
+
+\subsection{Search \& Filter}
+\startitemize
+  \item \keystroke{/} — Enter fuzzy search mode.
+  \item \type{:pin} / \type{:img} / \type{:txt} — Quick filter prefix inside search.
+  \item \keystroke{Esc} / \keystroke{Enter} — Exit search mode.
+\stopitemize
+
+\subsection{Actions}
+\startitemize
+  \item \keystroke{Enter} — Copy selected item to clipboard and quit.
+  \item \keystroke{P} — Copy selected item, auto-paste (\type{wtype}), and quit.
+  \item \keystroke{p} — Toggle pin (\type{[PIN]}) on selected item.
+  \item \keystroke{e} — Edit selected text item in \type{$EDITOR}.
+  \item \keystroke{d} — Delete selected item.
+  \item \keystroke{D} — Clear all unpinned items (keeps \type{[PIN]} items).
+  \item \keystroke{q} / \keystroke{Esc} — Quit.
+\stopitemize
+
+\section{Floating Window \& Tray Icon}
+
+By design, \type{clipkey} has {\bf no system tray icon} (zero bloat, no GTK/Qt
+dependencies, daemon RAM stays under 15MB). Instead, bind a global shortcut in
+your Wayland compositor to launch \type{clipkey ui} inside a floating terminal:
+
+\subsection{Hyprland (\type{hyprland.conf})}
+\starttyping
+windowrulev2 = float, class:^(clipkey)$
+windowrulev2 = size 800 500, class:^(clipkey)$
+windowrulev2 = center, class:^(clipkey)$
+bind = SUPER, V, exec, foot --app-id clipkey -e clipkey ui --paste
+\stoptyping
+
+\subsection{Sway (\type{config})}
+\starttyping
+for_window [app_id="clipkey"] floating enable, resize set 800 500, move position center
+bindsym $mod+v exec foot --app-id clipkey -e clipkey ui --paste
+\stoptyping
+
+\section{Storage \& Privacy}
+
+\startitemize
+  \item {\bf Database:} \type{~/.local/share/clipkey/clipkey.db} (SQLite).
+  \item {\bf IPC Socket:} \type{/tmp/clipkey.sock} (Unix Domain Socket).
+  \item {\bf Privacy:} Automatically skips clipboard entries with \type{x-kde-passwordManagerHint} and supports \type{--ignore-regex}.
+\stopitemize
+
+\stoptext
