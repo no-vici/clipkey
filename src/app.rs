@@ -5,6 +5,9 @@ use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
+use ratatui_image::picker::Picker;
+use ratatui_image::protocol::StatefulProtocol;
+use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActiveTab {
@@ -35,6 +38,8 @@ pub struct App {
     pub active_tab: ActiveTab,
     pub auto_paste: bool,
     pub edit_requested: Option<(i64, String)>,
+    pub picker: Picker,
+    pub image_state: Option<(i64, StatefulProtocol)>,
     matcher: Matcher,
 }
 
@@ -46,8 +51,9 @@ impl App {
             _ => Vec::new(),
         };
 
+        let picker = Picker::from_query_stdio().unwrap_or_else(|_| Picker::from_fontsize((8, 12)));
         let filtered_indices = (0..items.len()).collect();
-        Ok(Self {
+        let mut app = Self {
             items,
             filtered_indices,
             selected: 0,
@@ -57,8 +63,41 @@ impl App {
             active_tab: ActiveTab::All,
             auto_paste,
             edit_requested: None,
+            picker,
+            image_state: None,
             matcher: Matcher::new(Config::DEFAULT),
-        })
+        };
+        app.sync_image_preview();
+        Ok(app)
+    }
+
+    pub fn sync_image_preview(&mut self) {
+        let Some(item) = self.selected_item() else {
+            self.image_state = None;
+            return;
+        };
+        let id = item.id;
+        let is_image = matches!(
+            item.content_type,
+            ContentType::ImagePng | ContentType::ImageJpeg
+        );
+        if !is_image {
+            self.image_state = None;
+            return;
+        }
+        if let Some((cached_id, _)) = &self.image_state {
+            if *cached_id == id {
+                return;
+            }
+        }
+        if let Ok(IpcResponse::Blob(bytes)) = send_request(&IpcRequest::GetBlob { id }) {
+            if let Ok(dyn_img) = image::load_from_memory(&bytes) {
+                let proto = self.picker.new_resize_protocol(dyn_img);
+                self.image_state = Some((id, proto));
+                return;
+            }
+        }
+        self.image_state = None;
     }
 
     pub fn selected_item(&self) -> Option<&ClipItemSummary> {
@@ -245,6 +284,36 @@ impl App {
                     }
                 }
             }
+            KeyCode::Char('o') => {
+                if let Some(item) = self.selected_item() {
+                    let ext = match item.content_type {
+                        ContentType::ImagePng => Some("png"),
+                        ContentType::ImageJpeg => Some("jpg"),
+                        ContentType::Text => None,
+                    };
+                    if let Some(ext) = ext {
+                        let id = item.id;
+                        if let Ok(IpcResponse::Blob(bytes)) =
+                            send_request(&IpcRequest::GetBlob { id })
+                        {
+                            let tmp_path =
+                                std::env::temp_dir().join(format!("clipkey_preview.{}", ext));
+                            if std::fs::write(&tmp_path, &bytes).is_ok() {
+                                #[cfg(target_os = "linux")]
+                                {
+                                    if Command::new("imv").arg(&tmp_path).spawn().is_err() {
+                                        let _ = Command::new("xdg-open").arg(&tmp_path).spawn();
+                                    }
+                                }
+                                #[cfg(target_os = "macos")]
+                                {
+                                    let _ = Command::new("open").arg(&tmp_path).spawn();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             KeyCode::Char('P') => {
                 if let Some(item) = self.selected_item() {
                     let id = item.id;
@@ -265,6 +334,7 @@ impl App {
             }
             _ => {}
         }
+        self.sync_image_preview();
         Ok(())
     }
 }

@@ -1,7 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <rect x="20" y="22" width="88" height="94" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="6"/>
-  <rect x="44" y="12" width="40" height="18" rx="6" fill="#38bdf8"/>
-  <rect x="34" y="46" width="60" height="54" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="3"/>
-  <rect x="46" y="58" width="36" height="30" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
-  <text x="64" y="79" text-anchor="middle" font-family="monospace" font-size="18" font-weight="bold" fill="#0f172a">⌘V</text>
+  <!-- Outer keycap base (3D bevel) -->
+  <rect x="8" y="8" width="112" height="112" rx="22" fill="#27272a" stroke="#f59e0b" stroke-width="4"/>
+  <!-- Keycap top surface -->
+  <rect x="18" y="14" width="92" height="88" rx="14" fill="#18181b" stroke="#52525b" stroke-width="2.5"/>
+  <!-- Clipboard body -->
+  <rect x="40" y="34" width="48" height="54" rx="5" fill="none" stroke="#e4e4e7" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Clipboard top clip -->
+  <rect x="52" y="27" width="24" height="11" rx="3" fill="#18181b" stroke="#f59e0b" stroke-width="3.5"/>
+  <!-- Clipboard lines -->
+  <line x1="50" y1="52" x2="78" y2="52" stroke="#a1a1aa" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="50" y1="64" x2="78" y2="64" stroke="#a1a1aa" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="50" y1="76" x2="66" y2="76" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Subtle keycap label -->
+  <text x="64" y="114" text-anchor="middle" font-family="monospace, sans-serif" font-size="11" font-weight="bold" fill="#f59e0b" letter-spacing="1.5">CLIP</text>
 </svg>

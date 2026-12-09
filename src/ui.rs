@@ -5,8 +5,9 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Wrap};
 use ratatui::Frame;
+use ratatui_image::StatefulImage;
 
-pub fn render(frame: &mut Frame, app: &App) {
+pub fn render(frame: &mut Frame, app: &mut App) {
     let root_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([Constraint::Length(1), Constraint::Min(1)])
@@ -130,6 +131,18 @@ pub fn render(frame: &mut Frame, app: &App) {
     frame.render_stateful_widget(list, left_chunks[1], &mut list_state);
 
     // Preview pane
+    let preview_block = Block::default().borders(Borders::ALL).title(" Preview (o: open image) ");
+    let preview_inner = preview_block.inner(main_chunks[1]);
+
+    let selected_id = app.selected_item().map(|it| it.id);
+    if let Some((cached_id, ref mut proto)) = app.image_state {
+        if selected_id == Some(cached_id) {
+            frame.render_widget(preview_block, main_chunks[1]);
+            frame.render_stateful_widget(StatefulImage::new(None), preview_inner, proto);
+            return;
+        }
+    }
+
     let preview_text = match app.selected_item() {
         Some(item) => match item.content_type {
             ContentType::Text => item.text_content.clone().unwrap_or_default(),
@@ -146,7 +159,7 @@ pub fn render(frame: &mut Frame, app: &App) {
     };
 
     let preview = Paragraph::new(preview_text)
-        .block(Block::default().borders(Borders::ALL).title(" Preview "))
+        .block(preview_block)
         .wrap(Wrap { trim: false });
     frame.render_widget(preview, main_chunks[1]);
 }

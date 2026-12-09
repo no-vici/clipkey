@@ -47,6 +47,12 @@ enum Commands {
         #[arg(long)]
         paste: bool,
     },
+    /// Print clipboard history items to stdout
+    List {
+        /// Maximum number of items to print
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
 }
 
 fn default_db_path() -> PathBuf {
@@ -82,7 +88,7 @@ fn run_ui(limit: usize, auto_paste: bool) -> Result<()> {
 
     let res = (|| -> Result<()> {
         while !app.should_quit {
-            terminal.draw(|f| ui::render(f, &app))?;
+            terminal.draw(|f| ui::render(f, &mut app))?;
             if let Event::Key(key) = event::read()? {
                 app.handle_key(key)?;
                 if let Some((id, text)) = app.edit_requested.take() {
@@ -125,5 +131,34 @@ fn main() -> Result<()> {
             ignore_regex,
         } => daemon::run_daemon(&default_db_path(), max_items, ignore_regex),
         Commands::Ui { limit, paste } => run_ui(limit, paste),
+        Commands::List { limit } => {
+            match send_request(&IpcRequest::List { limit })? {
+                IpcResponse::Items(items) => {
+                    for (i, item) in items.iter().enumerate() {
+                        let pin = if item.is_pinned { "[PIN] " } else { "" };
+                        let preview = match item.content_type {
+                            storage::ContentType::Text => item
+                                .text_content
+                                .as_deref()
+                                .unwrap_or("")
+                                .lines()
+                                .next()
+                                .unwrap_or("")
+                                .to_string(),
+                            storage::ContentType::ImagePng => {
+                                format!("[IMG png {} bytes]", item.blob_len)
+                            }
+                            storage::ContentType::ImageJpeg => {
+                                format!("[IMG jpeg {} bytes]", item.blob_len)
+                            }
+                        };
+                        println!("{:>3}. {}{}", i + 1, pin, preview);
+                    }
+                }
+                IpcResponse::Error(e) => anyhow::bail!("Daemon error: {}", e),
+                _ => {}
+            }
+            Ok(())
+        }
     }
 }

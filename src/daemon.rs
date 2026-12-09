@@ -149,6 +149,11 @@ fn process_request(req: IpcRequest, storage: &Arc<Mutex<Storage>>) -> IpcRespons
             Ok(()) => IpcResponse::Ok,
             Err(e) => IpcResponse::Error(e.to_string()),
         },
+        IpcRequest::GetBlob { id } => match guard.get_item(id) {
+            Ok(Some(item)) => IpcResponse::Blob(item.blob_data.unwrap_or_default()),
+            Ok(None) => IpcResponse::Error("Item not found".to_string()),
+            Err(e) => IpcResponse::Error(e.to_string()),
+        },
         IpcRequest::Select { id } => match guard.get_item(id) {
             Ok(Some(item)) => {
                 let data = match item.content_type {

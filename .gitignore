@@ -1,6 +1,9 @@
-/target/
-*.pdf
-*.tuc
-*.log
-clipkey_codebase.txt
 .antigravity/
+/target/
+*.log
+*.tuc
+*.pfg
+*.gz
+*.txt
+m_k_i_v_*
+

@@ -36,6 +36,7 @@ pub enum IpcRequest {
     Delete { id: i64 },
     ClearUnpinned,
     UpdateText { id: i64, text: String },
+    GetBlob { id: i64 },
     Select { id: i64 },
 }
 
@@ -43,6 +44,7 @@ pub enum IpcRequest {
 pub enum IpcResponse {
     Items(Vec<ClipItemSummary>),
     Pinned(bool),
+    Blob(Vec<u8>),
     Ok,
     Error(String),
 }
